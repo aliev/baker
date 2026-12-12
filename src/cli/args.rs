@@ -120,6 +120,9 @@ pub enum Commands {
     Generate(GenerateArgs),
     /// Update an existing generated project when the template changes.
     Update(UpdateArgs),
+    /// Show or manage the Baker skill for coding agents.
+    #[command(subcommand)]
+    Skill(super::skill::SkillCommand),
 }
 
 /// Top-level CLI arguments for Baker.

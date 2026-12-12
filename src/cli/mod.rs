@@ -4,6 +4,7 @@ pub mod context;
 pub mod hooks;
 pub mod processor;
 pub mod runner;
+pub mod skill;
 pub mod update;
 
 pub use args::{
@@ -11,4 +12,5 @@ pub use args::{
     UpdateArgs,
 };
 pub use runner::run;
+pub use skill::run_skill;
 pub use update::{run_update, run_update_in_dir};

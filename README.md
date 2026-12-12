@@ -9,6 +9,7 @@
 
 - [Architecture Overview](#architecture-overview)
 - [Installation](#installation)
+- [Agent skills](#agent-skills)
 - [Project template example](#project-template-example)
   - [baker.yaml File](#bakeryaml-file)
   - [Files with .baker.j2 extension](#files-with-bakerj2-extension)
@@ -81,6 +82,34 @@ powershell -ExecutionPolicy Bypass -c "irm https://github.com/aliev/baker/releas
 ```
 
 Prebuilt binaries for all supported platforms are available on the [releases page](https://github.com/aliev/baker/releases).
+
+## Agent skills
+
+Baker installs a small `SKILL.md` that tells an agent to run `baker skill show`.
+The guide ships with the binary, so upgrading Baker updates the instructions.
+Keep `baker` on the agent's PATH.
+
+```sh
+baker skill show
+baker skill setup --dry-run
+baker skill setup
+baker skill status --json
+baker skill setup --project --agent claude --agent codex
+baker skill remove --project --dry-run
+```
+
+By default, setup targets detected agents and writes shared files once.
+If none are detected, it uses `~/.agents/skills/baker/SKILL.md`.
+Use `--agent` repeatedly to select specific agents even before installing them.
+Use `--project` from the project root for a repository-local skill.
+Run `baker skill status` with the same scope to see supported agents,
+detection results and file paths. See the [agent directory list](docs/agents.md).
+
+Setup preserves conflicting files unless you explicitly pass `--force`.
+Removal checks even agents that are no longer installed and leaves modified
+or unrelated files alone. Removing a shared file affects every agent using it.
+Setup and removal accept `--dry-run`. All three management commands accept
+`--json`. Baker leaves agent hooks and settings untouched.
 
 ## Project template example
 
