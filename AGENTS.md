@@ -1,5 +1,8 @@
 # Repository Guidelines
 
+## Baker skill
+When authoring templates, generating projects or testing updates in this checkout, read [skills/baker/SKILL.md](skills/baker/SKILL.md). Use [README.md](README.md) for this revision and `cargo run --` for CLI examples. No global installation is required.
+
 ## Project Structure & Module Organization
 Source lives under `src/`, grouped by responsibility: `cli/` for argument parsing and orchestration, `template/` for rendering and filesystem operations, `prompt/` for interactive flows, and `config/` for loading `baker.yaml`. Shared utilities sit in `constants.rs`, `error.rs`, and `ext/`. Integration-style scenarios reside in `tests/`, sample project templates in `examples/`, and static assets under `assets/`. Generated artifacts land in `target/` (Rust default) or `out/` for packaged builds—keep these paths out of commits.
 

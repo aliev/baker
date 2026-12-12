@@ -9,6 +9,8 @@
 
 - [Architecture Overview](#architecture-overview)
 - [Installation](#installation)
+- [Agent skills](#agent-skills)
+- [Shell completions](#shell-completions)
 - [Project template example](#project-template-example)
   - [baker.yaml File](#bakeryaml-file)
   - [Files with .baker.j2 extension](#files-with-bakerj2-extension)
@@ -81,6 +83,52 @@ powershell -ExecutionPolicy Bypass -c "irm https://github.com/aliev/baker/releas
 ```
 
 Prebuilt binaries for all supported platforms are available on the [releases page](https://github.com/aliev/baker/releases).
+
+## Agent skills
+
+Baker installs [SKILL.md](skills/baker/SKILL.md) with guidance for designing and testing templates.
+Run `baker skill setup` again after upgrading to refresh unmodified skill files.
+The agent can read the complete README for the installed version offline with
+`baker skill show`. To read one section, pass its second-level heading to
+`--section` (case-insensitive).
+Keep `baker` on the agent's PATH.
+
+```sh
+baker skill show
+baker skill show --section "Built-in Filters"
+baker skill setup --dry-run
+baker skill setup
+baker skill status --json
+baker skill setup --project --agent claude --agent codex
+baker skill remove --project --dry-run
+```
+
+By default, setup targets detected agents and writes shared files once.
+If none are detected, it uses `~/.agents/skills/baker/SKILL.md`.
+Use `--agent` repeatedly to select specific agents even before installing them.
+Use `--project` from the project root for a repository-local skill.
+Run `baker skill status` with the same scope to see supported agents,
+detection results and file paths. See the [agent directory list](docs/agents.md).
+
+Setup preserves conflicting files unless you explicitly pass `--force`.
+Removal checks even agents that are no longer installed and leaves modified
+or unrelated files alone. Project removal also preserves skills tracked by Git. Removing a shared file affects every agent using it.
+Setup and removal accept `--dry-run`. All three management commands accept
+`--json`. Baker leaves agent hooks and settings untouched.
+
+## Shell completions
+
+Run `baker completion <shell>` to print a script. Baker leaves your shell
+configuration untouched. Load the script in the shell you use.
+
+| Shell | Command |
+| --- | --- |
+| Bash | `eval "$(baker completion bash)"` |
+| Zsh | Run `autoload -Uz compinit && compinit` if needed, then `source <(baker completion zsh)` |
+| Fish | `baker completion fish \| source` |
+| PowerShell | `baker completion powershell \| Out-String \| Invoke-Expression` |
+| Nushell | `baker completion nu \| save baker.nu`, then `source baker.nu` on the next line |
+| Elvish | `eval (baker completion elvish \| slurp)` |
 
 ## Project template example
 
@@ -363,9 +411,10 @@ You can configure these separators in your Baker settings or pass them to the pr
 
 ```yaml
 schemaVersion: v1
-template_suffix: ".baker.j2",
-loop_separator: "<--SPLIT-->",
-loop_content_separator: "<<CONTENT>>",
+template_suffix: ".baker.j2"
+loop_separator: "<--SPLIT-->"
+loop_content_separator: "<<CONTENT>>"
+questions: {}
 ```
 
 This mechanism allows flexible generation of multiple files from a single template, especially useful for code generation, documentation, or any batch file creation scenario.
@@ -603,7 +652,7 @@ For a hook to be executed, it must meet two requirements:
 When generating a project containing a hook, Baker will issue a warning:
 
 ```
-baker examples/hooks out
+baker generate examples/hooks out
 WARNING: This template contains the following hooks that will execute commands on your system:
 examples/hooks/hooks/post
 Do you want to run these hooks? [y/N]

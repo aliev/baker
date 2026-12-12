@@ -154,7 +154,7 @@ impl DialoguerPrompter {
         file_extension: &str,
         is_yaml: bool,
     ) -> Result<Value> {
-        let content = Editor::new()
+        let content = Editor::default()
             .extension(file_extension)
             .edit(default_content)?
             .unwrap_or_else(|| default_content.to_string());
