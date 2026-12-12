@@ -155,3 +155,24 @@ fn json_reports_non_utf8_paths_without_panicking() {
     );
     assert!(report["targets"][0]["path"].as_str().unwrap().ends_with("SKILL.md"));
 }
+
+#[test]
+fn guide_includes_the_complete_readme_for_this_build() {
+    let home = TempDir::new().unwrap();
+    let guide = success(skill(&home).arg("show"));
+    assert!(guide.ends_with(include_str!("../README.md")));
+    assert!(guide.contains("baker skill show --section"));
+}
+
+#[test]
+fn shows_a_readme_section_with_its_examples_and_subsections() {
+    let home = TempDir::new().unwrap();
+    let questions = success(skill(&home).args(["show", "--section", "questions"]));
+    assert!(questions.starts_with("## Questions"));
+    assert!(questions.contains("schema_file"));
+    assert!(questions.contains("ask_if"));
+    assert!(!questions.contains("## Built-in Filters"));
+    let bad = skill(&home).args(["show", "--section", "unknown"]).output().unwrap();
+    assert!(!bad.status.success());
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("Questions"));
+}

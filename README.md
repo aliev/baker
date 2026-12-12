@@ -87,11 +87,14 @@ Prebuilt binaries for all supported platforms are available on the [releases pag
 ## Agent skills
 
 Baker installs a small `SKILL.md` that tells an agent to run `baker skill show`.
-The guide ships with the binary, so upgrading Baker updates the instructions.
+The binary includes the agent guide and the complete README for its version.
+Both are available offline, even outside a Baker checkout. To read just one
+section, pass its second-level heading to `--section` (case-insensitive).
 Keep `baker` on the agent's PATH.
 
 ```sh
 baker skill show
+baker skill show --section "Built-in Filters"
 baker skill setup --dry-run
 baker skill setup
 baker skill status --json
@@ -407,9 +410,10 @@ You can configure these separators in your Baker settings or pass them to the pr
 
 ```yaml
 schemaVersion: v1
-template_suffix: ".baker.j2",
-loop_separator: "<--SPLIT-->",
-loop_content_separator: "<<CONTENT>>",
+template_suffix: ".baker.j2"
+loop_separator: "<--SPLIT-->"
+loop_content_separator: "<<CONTENT>>"
+questions: {}
 ```
 
 This mechanism allows flexible generation of multiple files from a single template, especially useful for code generation, documentation, or any batch file creation scenario.
@@ -647,7 +651,7 @@ For a hook to be executed, it must meet two requirements:
 When generating a project containing a hook, Baker will issue a warning:
 
 ```
-baker examples/hooks out
+baker generate examples/hooks out
 WARNING: This template contains the following hooks that will execute commands on your system:
 examples/hooks/hooks/post
 Do you want to run these hooks? [y/N]

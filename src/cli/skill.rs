@@ -23,8 +23,12 @@ If unavailable, consult `baker --help` and the relevant subcommand's help.
 
 #[derive(Debug, Subcommand)]
 pub enum SkillCommand {
-    /// Print the guide bundled with this version of Baker.
-    Show,
+    /// Print the agent guide and the complete README for this version of Baker.
+    Show {
+        /// Print a single README section by title, e.g. "Questions" or "Hooks".
+        #[arg(long)]
+        section: Option<String>,
+    },
     /// Install the skill for detected or selected agents.
     Setup {
         #[command(flatten)]
@@ -344,14 +348,37 @@ fn install(path: &Path, replace: bool) -> anyhow::Result<()> {
     Ok(())
 }
 
+fn show_guide(section: Option<&str>) -> Result<()> {
+    const README: &str = include_str!("../../README.md");
+    let mut output = io::stdout().lock();
+    let Some(title) = section else {
+        writeln!(output, "{}", include_str!("../../assets/baker-skill.md"))?;
+        output.write_all(README.as_bytes())?;
+        return Ok(());
+    };
+
+    // Keep headings and examples in sync with the README shipped in this build.
+    let mut titles = Vec::new();
+    for body in README.split("\n## ").skip(1) {
+        let heading = body.lines().next().unwrap_or_default();
+        if heading.eq_ignore_ascii_case(title.trim()) {
+            writeln!(output, "## {}", body.trim_end())?;
+            return Ok(());
+        }
+        titles.push(heading);
+    }
+    Err(anyhow!(
+        "Unknown README section '{title}'. Available sections: {}",
+        titles.join(", ")
+    )
+    .into())
+}
+
 pub fn run_skill(command: SkillCommand) -> Result<()> {
     let setup = matches!(command, SkillCommand::Setup { .. });
     let remove = matches!(command, SkillCommand::Remove { .. });
     let (options, force, dry_run) = match command {
-        SkillCommand::Show => {
-            print!("{}", include_str!("../../assets/baker-skill.md"));
-            return Ok(());
-        }
+        SkillCommand::Show { section } => return show_guide(section.as_deref()),
         SkillCommand::Setup { options, force, dry_run } => (options, force, dry_run),
         SkillCommand::Remove { options, dry_run } => (options, false, dry_run),
         SkillCommand::Status(options) => (options, false, false),
