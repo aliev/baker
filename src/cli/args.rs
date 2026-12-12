@@ -123,6 +123,8 @@ pub enum Commands {
     /// Show or manage the Baker skill for coding agents.
     #[command(subcommand)]
     Skill(super::skill::SkillCommand),
+    /// Print a shell completion script to stdout.
+    Completion { shell: super::completion::Shell },
 }
 
 /// Top-level CLI arguments for Baker.

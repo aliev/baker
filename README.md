@@ -10,6 +10,7 @@
 - [Architecture Overview](#architecture-overview)
 - [Installation](#installation)
 - [Agent skills](#agent-skills)
+- [Shell completions](#shell-completions)
 - [Project template example](#project-template-example)
   - [baker.yaml File](#bakeryaml-file)
   - [Files with .baker.j2 extension](#files-with-bakerj2-extension)
@@ -110,6 +111,20 @@ Removal checks even agents that are no longer installed and leaves modified
 or unrelated files alone. Removing a shared file affects every agent using it.
 Setup and removal accept `--dry-run`. All three management commands accept
 `--json`. Baker leaves agent hooks and settings untouched.
+
+## Shell completions
+
+Run `baker completion <shell>` to print a script. Baker leaves your shell
+configuration untouched. Load the script in the shell you use.
+
+| Shell | Command |
+| --- | --- |
+| Bash | `eval "$(baker completion bash)"` |
+| Zsh | Run `autoload -Uz compinit && compinit` if needed, then `source <(baker completion zsh)` |
+| Fish | `baker completion fish \| source` |
+| PowerShell | `baker completion powershell \| Out-String \| Invoke-Expression` |
+| Nushell | `baker completion nu \| save baker.nu`, then `source baker.nu` on the next line |
+| Elvish | `eval (baker completion elvish \| slurp)` |
 
 ## Project template example
 

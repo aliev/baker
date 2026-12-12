@@ -11,6 +11,8 @@ license = "MIT"
 
 [dependencies]
 clap = { version = "4.6", features = ["derive"] }
+clap_complete = "4.6"
+clap_complete_nushell = "4.6"
 log = "0.4"
 env_logger = "0.11"
 thiserror = "2.0"
