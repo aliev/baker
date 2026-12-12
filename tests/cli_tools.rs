@@ -39,7 +39,7 @@ fn falls_back_to_shared_skill_and_removes_without_detected_agents() {
     json(skill(&home).args(["setup", "--dry-run"]));
     assert!(!home.path().join(".agents").exists());
     success(skill(&home).arg("setup"));
-    assert!(fs::read_to_string(&file).unwrap().contains("baker skill show"));
+    assert_eq!(fs::read(&file).unwrap(), include_bytes!("../skills/baker/SKILL.md"));
     let report = json(skill(&home).arg("setup"));
     assert_eq!(report["targets"][0]["state"], "current");
     success(skill(&home).args(["remove", "--dry-run"]));
@@ -207,4 +207,20 @@ fn shows_a_readme_section_with_its_examples_and_subsections() {
     let bad = skill(&home).args(["show", "--section", "unknown"]).output().unwrap();
     assert!(!bad.status.success());
     assert!(String::from_utf8_lossy(&bad.stderr).contains("Questions"));
+}
+
+#[test]
+fn project_removal_preserves_tracked_skill_sources() {
+    let home = TempDir::new().unwrap();
+    let repo = git2::Repository::init(home.path()).unwrap();
+    let path = std::path::Path::new("skills/baker/SKILL.md");
+    let run = |action: &str| {
+        success(skill(&home).args([action, "--project", "--agent", "openclaw"]))
+    };
+    run("setup");
+    let mut index = repo.index().unwrap();
+    index.add_path(path).unwrap();
+    index.write().unwrap();
+    run("remove");
+    assert!(home.path().join(path).is_file());
 }

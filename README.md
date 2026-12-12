@@ -86,7 +86,7 @@ Prebuilt binaries for all supported platforms are available on the [releases pag
 
 ## Agent skills
 
-Baker installs a small `SKILL.md` with guidance for designing and testing templates.
+Baker installs [SKILL.md](skills/baker/SKILL.md) with guidance for designing and testing templates.
 Run `baker skill setup` again after upgrading to refresh unmodified skill files.
 The agent can read the complete README for the installed version offline with
 `baker skill show`. To read one section, pass its second-level heading to
@@ -112,7 +112,7 @@ detection results and file paths. See the [agent directory list](docs/agents.md)
 
 Setup preserves conflicting files unless you explicitly pass `--force`.
 Removal checks even agents that are no longer installed and leaves modified
-or unrelated files alone. Removing a shared file affects every agent using it.
+or unrelated files alone. Project removal also preserves skills tracked by Git. Removing a shared file affects every agent using it.
 Setup and removal accept `--dry-run`. All three management commands accept
 `--json`. Baker leaves agent hooks and settings untouched.
 

@@ -10,28 +10,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const STUB: &str = r#"---
-name: baker
-description: Use Baker to author templates, generate projects, or update generated projects.
-metadata:
-  baker-stub: "2"
----
-<!-- Installed by "baker skill setup". Remove it with "baker skill remove". -->
-
-Run `baker skill show` for the installed version's README. For a specific topic,
-request a section by title, e.g. `baker skill show --section "Questions"`.
-If unavailable, consult `baker --help` and the relevant subcommand's help.
-
-- Ask only for decisions that affect the output. Derive defaults from earlier
-  answers and skip follow-up questions for disabled features.
-- Keep optional files, dependencies and instructions consistent. Check generated
-  paths for collisions and keep them inside the destination.
-- Review hooks before execution. Keep secrets out of saved answers and logs.
-- Test defaults and optional branches in fresh directories. Run the generated
-  project's checks and report what you verified.
-- Preserve saved answer keys and local edits during updates. Preview changes
-  and review the diff for unresolved conflicts.
-"#;
+const STUB: &str = include_str!("../../skills/baker/SKILL.md");
 
 // Recognize the exact v1 stub without treating user edits as managed files.
 const STUB_V1_SHA256: &str =
@@ -354,6 +333,20 @@ fn display_path<S: serde::Serializer>(
     serializer.collect_str(&path.display())
 }
 
+// A project skill can also be the repository's source file, as in Baker itself.
+fn tracked_in_project(project: &Path, path: &Path) -> Result<bool> {
+    let repo = match git2::Repository::discover(project) {
+        Ok(repo) => repo,
+        Err(err) if err.code() == git2::ErrorCode::NotFound => return Ok(false),
+        Err(err) => return Err(err.into()),
+    };
+    let Some(workdir) = repo.workdir() else {
+        return Ok(false);
+    };
+    let relative = path.strip_prefix(workdir).context("Skill outside Git worktree")?;
+    Ok(repo.index()?.get_path(relative, 0).is_some())
+}
+
 fn install(path: &Path, replace: bool) -> anyhow::Result<()> {
     let parent = path.parent().unwrap();
     fs::create_dir_all(parent)?;
@@ -421,7 +414,13 @@ pub fn run_skill(command: SkillCommand) -> Result<()> {
             State::Missing if setup => Action::Install,
             State::Conflict if setup && force => Action::Replace,
             State::Outdated if setup => Action::Replace,
-            State::Current | State::Outdated if remove => Action::Remove,
+            State::Current | State::Outdated if remove => {
+                if options.project && tracked_in_project(base, &path)? {
+                    Action::Skip
+                } else {
+                    Action::Remove
+                }
+            }
             State::Conflict | State::Unsafe if setup => {
                 blocked = true;
                 Action::Blocked
