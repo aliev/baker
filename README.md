@@ -86,10 +86,11 @@ Prebuilt binaries for all supported platforms are available on the [releases pag
 
 ## Agent skills
 
-Baker installs a small `SKILL.md` that tells an agent to run `baker skill show`.
-The binary includes the agent guide and the complete README for its version.
-Both are available offline, even outside a Baker checkout. To read just one
-section, pass its second-level heading to `--section` (case-insensitive).
+Baker installs a small `SKILL.md` with guidance for designing and testing templates.
+Run `baker skill setup` again after upgrading to refresh unmodified skill files.
+The agent can read the complete README for the installed version offline with
+`baker skill show`. To read one section, pass its second-level heading to
+`--section` (case-insensitive).
 Keep `baker` on the agent's PATH.
 
 ```sh

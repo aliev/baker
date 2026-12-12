@@ -2,6 +2,7 @@ use crate::error::Result;
 use anyhow::{anyhow, Context};
 use clap::{Args, Subcommand, ValueEnum};
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     env, fs,
@@ -13,17 +14,32 @@ const STUB: &str = r#"---
 name: baker
 description: Use Baker to author templates, generate projects, or update generated projects.
 metadata:
-  baker-stub: "1"
+  baker-stub: "2"
 ---
 <!-- Installed by "baker skill setup". Remove it with "baker skill remove". -->
 
-Run `baker skill show` and follow the guide for the installed Baker version.
+Run `baker skill show` for the installed version's README. For a specific topic,
+request a section by title, e.g. `baker skill show --section "Questions"`.
 If unavailable, consult `baker --help` and the relevant subcommand's help.
+
+- Ask only for decisions that affect the output. Derive defaults from earlier
+  answers and skip follow-up questions for disabled features.
+- Keep optional files, dependencies and instructions consistent. Check generated
+  paths for collisions and keep them inside the destination.
+- Review hooks before execution. Keep secrets out of saved answers and logs.
+- Test defaults and optional branches in fresh directories. Run the generated
+  project's checks and report what you verified.
+- Preserve saved answer keys and local edits during updates. Preview changes
+  and review the diff for unresolved conflicts.
 "#;
+
+// Recognize the exact v1 stub without treating user edits as managed files.
+const STUB_V1_SHA256: &str =
+    "ab93eecbe27382b3cd0940fe16505458770391498ef75c0953713f53888a5b1d";
 
 #[derive(Debug, Subcommand)]
 pub enum SkillCommand {
-    /// Print the agent guide and the complete README for this version of Baker.
+    /// Print the complete README for this version of Baker.
     Show {
         /// Print a single README section by title, e.g. "Questions" or "Hooks".
         #[arg(long)]
@@ -278,6 +294,7 @@ fn targets(
 enum State {
     Missing,
     Current,
+    Outdated,
     Conflict,
     Unsafe,
 }
@@ -292,15 +309,17 @@ fn inspect(path: &Path, base: &Path) -> io::Result<State> {
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(State::Missing),
             Err(e) => return Err(e),
             Ok(meta) if part == path && meta.is_file() => {
-                return Ok(
-                    if meta.len() == STUB.len() as u64
-                        && fs::read(path)? == STUB.as_bytes()
-                    {
-                        State::Current
-                    } else {
-                        State::Conflict
-                    },
-                );
+                if meta.len() > STUB.len() as u64 {
+                    return Ok(State::Conflict);
+                }
+                let contents = fs::read(path)?;
+                return Ok(if contents == STUB.as_bytes() {
+                    State::Current
+                } else if hex::encode(Sha256::digest(&contents)) == STUB_V1_SHA256 {
+                    State::Outdated
+                } else {
+                    State::Conflict
+                });
             }
             Ok(meta) if meta.is_dir() && part != path => (),
             _ => return Ok(State::Unsafe),
@@ -348,11 +367,10 @@ fn install(path: &Path, replace: bool) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn show_guide(section: Option<&str>) -> Result<()> {
+fn show_readme(section: Option<&str>) -> Result<()> {
     const README: &str = include_str!("../../README.md");
     let mut output = io::stdout().lock();
     let Some(title) = section else {
-        writeln!(output, "{}", include_str!("../../assets/baker-skill.md"))?;
         output.write_all(README.as_bytes())?;
         return Ok(());
     };
@@ -378,7 +396,7 @@ pub fn run_skill(command: SkillCommand) -> Result<()> {
     let setup = matches!(command, SkillCommand::Setup { .. });
     let remove = matches!(command, SkillCommand::Remove { .. });
     let (options, force, dry_run) = match command {
-        SkillCommand::Show { section } => return show_guide(section.as_deref()),
+        SkillCommand::Show { section } => return show_readme(section.as_deref()),
         SkillCommand::Setup { options, force, dry_run } => (options, force, dry_run),
         SkillCommand::Remove { options, dry_run } => (options, false, dry_run),
         SkillCommand::Status(options) => (options, false, false),
@@ -402,7 +420,8 @@ pub fn run_skill(command: SkillCommand) -> Result<()> {
         let action = match state {
             State::Missing if setup => Action::Install,
             State::Conflict if setup && force => Action::Replace,
-            State::Current if remove => Action::Remove,
+            State::Outdated if setup => Action::Replace,
+            State::Current | State::Outdated if remove => Action::Remove,
             State::Conflict | State::Unsafe if setup => {
                 blocked = true;
                 Action::Blocked

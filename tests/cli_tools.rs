@@ -157,11 +157,43 @@ fn json_reports_non_utf8_paths_without_panicking() {
 }
 
 #[test]
-fn guide_includes_the_complete_readme_for_this_build() {
+fn show_prints_only_the_bundled_readme() {
     let home = TempDir::new().unwrap();
-    let guide = success(skill(&home).arg("show"));
-    assert!(guide.ends_with(include_str!("../README.md")));
-    assert!(guide.contains("baker skill show --section"));
+    assert_eq!(success(skill(&home).arg("show")), include_str!("../README.md"));
+}
+
+#[test]
+fn setup_upgrades_only_unmodified_legacy_skills() {
+    let home = TempDir::new().unwrap();
+    let file = home.path().join(".agents/skills/baker/SKILL.md");
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let old = r#"---
+name: baker
+description: Use Baker to author templates, generate projects, or update generated projects.
+metadata:
+  baker-stub: "1"
+---
+<!-- Installed by "baker skill setup". Remove it with "baker skill remove". -->
+
+Run `baker skill show` and follow the guide for the installed Baker version.
+If unavailable, consult `baker --help` and the relevant subcommand's help.
+"#;
+    fs::write(&file, old).unwrap();
+    let report = json(skill(&home).args(["setup", "--dry-run"]));
+    assert_eq!(report["targets"][0]["state"], "outdated");
+    assert_eq!(fs::read_to_string(&file).unwrap(), old);
+    success(skill(&home).arg("setup"));
+    let updated = fs::read_to_string(&file).unwrap();
+    assert!(updated.contains("baker skill show --section"));
+    assert!(updated.contains("hooks"));
+    let edited = old.replace("consult", "look at");
+    fs::write(&file, &edited).unwrap();
+    assert!(!skill(&home).arg("setup").output().unwrap().status.success());
+    success(skill(&home).arg("remove"));
+    assert_eq!(fs::read_to_string(&file).unwrap(), edited);
+    fs::write(&file, old).unwrap();
+    success(skill(&home).arg("remove"));
+    assert!(!file.exists());
 }
 
 #[test]
