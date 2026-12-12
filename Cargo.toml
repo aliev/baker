@@ -4,7 +4,6 @@ version = "0.17.0"
 edition = "2021"
 authors = ["Ali Aliyev <ali@aliev.me>"]
 repository = "https://github.com/aliev/baker"
-homepage = "https://github.com/aliev/baker"
 categories = ["command-line-utilities"]
 description = "baker: project scaffolding tool"
 license = "MIT"
@@ -33,9 +32,8 @@ serde_derive = "1.0"
 serde_yaml = "0.9"
 url = "2.5"
 jsonschema = "0.58"
-dialoguer = { version = "0.12", features = ["fuzzy-select"] }
+dialoguer = { version = "0.12.1", features = ["fuzzy-select"] }
 anyhow = { version = "1.0" }
-openssl = { version = "0.10", features = ["vendored"] }
 libz-sys = { version = "1.1", features = ["static"] }
 regex = "1.12"
 cruet = "1.0"
